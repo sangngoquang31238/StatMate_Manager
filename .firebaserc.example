@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "<EXISTING_STATMATE_FIREBASE_PROJECT_ID>"
+  },
+  "targets": {
+    "<EXISTING_STATMATE_FIREBASE_PROJECT_ID>": {
+      "hosting": {
+        "manager": [
+          "statmate-manager"
+        ]
+      }
+    }
+  }
+}

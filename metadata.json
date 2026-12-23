@@ -1,0 +1,6 @@
+{
+  "name": "StatMate Manager",
+  "description": "Independent management and learner-monitoring application for the StatMate platform, sharing the existing Firebase project and Cloud Firestore database.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

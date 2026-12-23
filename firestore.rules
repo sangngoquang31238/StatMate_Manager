@@ -1,0 +1,311 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --------------------------------------------------------------------------
+    // Hardened Global Helpers
+    // --------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedOwner() {
+      return isEmailVerified()
+        && request.auth.token.email == 'sang.ngoquang.31@gmail.com';
+    }
+
+    function isManager() {
+      return isBootstrappedOwner() || (
+        isSignedIn()
+        && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.role == 'manager'
+        && get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.enabled == true
+      );
+    }
+
+    // --------------------------------------------------------------------------
+    // Validation Blueprints
+    // --------------------------------------------------------------------------
+    function isValidAdminRoleCreate(data, uid) {
+      return data.keys().hasAll(['uid', 'role', 'enabled', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'enabled', 'createdAt'])
+        && data.uid is string
+        && data.uid == uid
+        && data.uid.size() <= 128
+        && data.role == 'manager'
+        && data.enabled == true
+        && data.createdAt == request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 120))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('className' in data) || (data.className is string && data.className.size() <= 80))
+        && (!('semester' in data) || (data.semester is string && data.semester.size() <= 40))
+        && (!('enrollmentStatus' in data) || data.enrollmentStatus in ['active', 'paused', 'completed'])
+        && (!('role' in data) || data.role in ['learner', 'manager'])
+        && (!('completedLessonsCount' in data) || (data.completedLessonsCount is number && data.completedLessonsCount >= 0))
+        && (!('totalEligibleLessons' in data) || (data.totalEligibleLessons is number && data.totalEligibleLessons >= 0))
+        && (!('overallCompletionPct' in data) || (data.overallCompletionPct is number && data.overallCompletionPct >= 0 && data.overallCompletionPct <= 100))
+        && (!('totalActiveDurationSec' in data) || (data.totalActiveDurationSec is number && data.totalActiveDurationSec >= 0));
+    }
+
+    function isValidUserCreate(data, uid) {
+      return isValidUserProfile(data)
+        && data.keys().hasAll(['email', 'createdAt'])
+        && (!('role' in data) || data.role == 'learner')
+        && (!('uid' in data) || data.uid == uid)
+        && data.createdAt == request.time;
+    }
+
+    function isValidManagerMetadataUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+          'className',
+          'semester',
+          'enrollmentStatus',
+          'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+    }
+
+    function isValidProgressDoc(data) {
+      return data.keys().hasAll(['uid', 'lessonId', 'status'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.lessonId is string && data.lessonId.size() > 0 && data.lessonId.size() <= 128
+        && data.status in ['completed', 'in_progress', 'not_started']
+        && (!('lessonTitle' in data) || (data.lessonTitle is string && data.lessonTitle.size() <= 200))
+        && (!('chapterId' in data) || (data.chapterId is string && data.chapterId.size() <= 128))
+        && (!('chapterTitle' in data) || (data.chapterTitle is string && data.chapterTitle.size() <= 200))
+        && (!('completionPct' in data) || (data.completionPct is number && data.completionPct >= 0 && data.completionPct <= 100))
+        && (!('visitCount' in data) || (data.visitCount is number && data.visitCount >= 0))
+        && (!('activeDurationSec' in data) || (data.activeDurationSec is number && data.activeDurationSec >= 0));
+    }
+
+    function isValidLearningSession(data) {
+      return data.keys().hasAll(['uid', 'sessionType', 'startedAt'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.sessionType in ['login', 'platform', 'learn', 'practice', 'challenge', 'other']
+        && (!('activeDurationSec' in data) || (data.activeDurationSec is number && data.activeDurationSec >= 0))
+        && (!('elapsedDurationSec' in data) || (data.elapsedDurationSec is number && data.elapsedDurationSec >= 0))
+        && (!('isRefreshRestored' in data) || data.isRefreshRestored is bool);
+    }
+
+    function isValidLearningEvent(data) {
+      return data.keys().hasAll(['uid', 'eventType', 'module', 'timestamp'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.eventType is string && data.eventType.size() > 0 && data.eventType.size() <= 80
+        && data.module in ['platform', 'learn', 'practice', 'challenge', 'other']
+        && (!('lessonId' in data) || (data.lessonId is string && data.lessonId.size() <= 128))
+        && (!('lessonTitle' in data) || (data.lessonTitle is string && data.lessonTitle.size() <= 200))
+        && (!('chapterId' in data) || (data.chapterId is string && data.chapterId.size() <= 128))
+        && (!('activeDurationSec' in data) || (data.activeDurationSec is number && data.activeDurationSec >= 0));
+    }
+
+    function isValidPracticeAttempt(data) {
+      return data.keys().hasAll(['uid', 'exerciseId', 'status'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.exerciseId is string && data.exerciseId.size() > 0 && data.exerciseId.size() <= 128
+        && data.status in ['not_attempted', 'in_progress', 'submitted', 'completed', 'not_evaluated']
+        && (!('exerciseTitle' in data) || (data.exerciseTitle is string && data.exerciseTitle.size() <= 200))
+        && (!('mode' in data) || data.mode in ['guided', 'independent', 'unknown'])
+        && (!('score' in data) || (data.score is number && data.score >= 0))
+        && (!('maxScore' in data) || (data.maxScore is number && data.maxScore >= 0))
+        && (!('accuracyPct' in data) || (data.accuracyPct is number && data.accuracyPct >= 0 && data.accuracyPct <= 100))
+        && (!('errorCategories' in data) || (data.errorCategories is list && data.errorCategories.size() <= 20 && (data.errorCategories.size() == 0 || data.errorCategories[0] is string)))
+        && (!('activeDurationSec' in data) || (data.activeDurationSec is number && data.activeDurationSec >= 0));
+    }
+
+    function isValidChallengeSession(data) {
+      return data.keys().hasAll(['uid', 'activityType', 'status'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.activityType in ['strategic_thinking', 'observation_game', 'mock_exam', 'unknown']
+        && data.status in ['not_attempted', 'in_progress', 'submitted', 'completed', 'not_evaluated']
+        && (!('title' in data) || (data.title is string && data.title.size() <= 200))
+        && (!('score' in data) || (data.score is number && data.score >= 0))
+        && (!('maxScore' in data) || (data.maxScore is number && data.maxScore >= 0))
+        && (!('accuracyPct' in data) || (data.accuracyPct is number && data.accuracyPct >= 0 && data.accuracyPct <= 100))
+        && (!('activeDurationSec' in data) || (data.activeDurationSec is number && data.activeDurationSec >= 0));
+    }
+
+    function isValidPrivateNote(data) {
+      return data.keys().hasAll(['uid'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && (!('title' in data) || (data.title is string && data.title.size() <= 200))
+        && (!('content' in data) || (data.content is string && data.content.size() <= 10000));
+    }
+
+    // --------------------------------------------------------------------------
+    // Protected Manager Role Registry: admin_roles/{uid}
+    // --------------------------------------------------------------------------
+    match /admin_roles/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isBootstrappedOwner()
+        && isValidAdminRoleCreate(incoming(), uid);
+      allow update, delete: if false;
+    }
+
+    // --------------------------------------------------------------------------
+    // User Profiles: users/{uid}
+    // --------------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isManager());
+      allow list: if isManager();
+      allow create: if isValidId(uid)
+        && isEmailVerified()
+        && isOwner(uid)
+        && isValidUserCreate(incoming(), uid);
+      allow update: if isValidId(uid)
+        && isValidUserProfile(incoming())
+        && (
+          (isManager() && isValidManagerMetadataUpdate())
+          || (
+            isEmailVerified()
+            && isOwner(uid)
+            && !incoming().diff(existing()).affectedKeys().hasAny([
+              'role',
+              'enrollmentStatus',
+              'completedLessonsCount',
+              'overallCompletionPct',
+              'totalActiveDurationSec',
+              'createdAt'
+            ])
+          )
+        );
+      allow delete: if false;
+
+      // Personal notes & private saved content: strictly owner-only (denied to Manager)
+      match /notes/{noteId} {
+        allow get: if isValidId(noteId) && isOwner(uid);
+        allow list: if isOwner(uid);
+        allow create: if isValidId(noteId) && isEmailVerified() && isOwner(uid) && isValidPrivateNote(incoming()) && incoming().uid == uid;
+        allow update: if isValidId(noteId) && isEmailVerified() && isOwner(uid) && isValidPrivateNote(incoming()) && incoming().uid == existing().uid;
+        allow delete: if isValidId(noteId) && isEmailVerified() && isOwner(uid);
+      }
+
+      match /privateNotes/{noteId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isValidId(noteId) && isEmailVerified() && isOwner(uid) && isValidPrivateNote(incoming()) && incoming().uid == uid;
+        allow delete: if isValidId(noteId) && isEmailVerified() && isOwner(uid);
+      }
+
+      match /notebook/{itemId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isValidId(itemId) && isEmailVerified() && isOwner(uid) && isValidPrivateNote(incoming()) && incoming().uid == uid;
+        allow delete: if isValidId(itemId) && isEmailVerified() && isOwner(uid);
+      }
+
+      match /savedPrivate/{itemId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isValidId(itemId) && isEmailVerified() && isOwner(uid) && isValidPrivateNote(incoming()) && incoming().uid == uid;
+        allow delete: if isValidId(itemId) && isEmailVerified() && isOwner(uid);
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // Explicitly readable activity collections (Manager: READ-ONLY)
+    // --------------------------------------------------------------------------
+    match /progress/{docId} {
+      allow get: if isValidId(docId) && (isManager() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isManager() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(docId) && isEmailVerified() && isValidProgressDoc(incoming()) && incoming().uid == request.auth.uid;
+      allow update: if isValidId(docId) && isEmailVerified() && isValidProgressDoc(incoming()) && existing().uid == request.auth.uid && incoming().uid == existing().uid;
+      allow delete: if false;
+    }
+
+    match /learningSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isManager() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isManager() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(sessionId) && isEmailVerified() && isValidLearningSession(incoming()) && incoming().uid == request.auth.uid && incoming().startedAt == request.time;
+      allow update: if isValidId(sessionId) && isEmailVerified() && isValidLearningSession(incoming()) && existing().uid == request.auth.uid && incoming().uid == existing().uid && incoming().startedAt == existing().startedAt;
+      allow delete: if false;
+    }
+
+    match /learningEvents/{eventId} {
+      allow get: if isValidId(eventId) && (isManager() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isManager() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(eventId) && isEmailVerified() && isValidLearningEvent(incoming()) && incoming().uid == request.auth.uid && incoming().timestamp == request.time;
+      allow update, delete: if false;
+    }
+
+    match /practiceAttempts/{attemptId} {
+      allow get: if isValidId(attemptId) && (isManager() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isManager() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(attemptId) && isEmailVerified() && isValidPracticeAttempt(incoming()) && incoming().uid == request.auth.uid;
+      allow update: if isValidId(attemptId) && isEmailVerified() && isValidPracticeAttempt(incoming()) && existing().uid == request.auth.uid && incoming().uid == existing().uid && existing().status != 'completed';
+      allow delete: if false;
+    }
+
+    match /challengeSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isManager() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isManager() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(sessionId) && isEmailVerified() && isValidChallengeSession(incoming()) && incoming().uid == request.auth.uid;
+      allow update: if isValidId(sessionId) && isEmailVerified() && isValidChallengeSession(incoming()) && existing().uid == request.auth.uid && incoming().uid == existing().uid && existing().status != 'completed';
+      allow delete: if false;
+    }
+
+    match /duelMatches/{matchId} {
+      allow get: if isValidId(matchId) && (isManager() || (isSignedIn() && (existing().uid == request.auth.uid || existing().opponentUid == request.auth.uid)));
+      allow list: if isManager() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /badges/{badgeId} {
+      allow get: if isValidId(badgeId) && (isManager() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isManager() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /lessons/{lessonId} {
+      allow get: if isValidId(lessonId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    // Root-level private notes guard
+    match /notes/{noteId} {
+      allow get: if isValidId(noteId) && isSignedIn() && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(noteId) && isEmailVerified() && isValidPrivateNote(incoming()) && incoming().uid == request.auth.uid;
+      allow update: if isValidId(noteId) && isEmailVerified() && isValidPrivateNote(incoming()) && existing().uid == request.auth.uid && incoming().uid == existing().uid;
+      allow delete: if isValidId(noteId) && isEmailVerified() && existing().uid == request.auth.uid;
+    }
+
+    // Startup connectivity check document (no PII)
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+  }
+}

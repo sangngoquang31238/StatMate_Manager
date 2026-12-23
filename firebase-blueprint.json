@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Protected registry granting Manager access to authorized owner UIDs only.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["manager"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "enabled"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Shared learner profile stored in existing StatMate users collection.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "className": { "type": "string", "maxLength": 80 },
+        "semester": { "type": "string", "maxLength": 40 },
+        "enrollmentStatus": { "type": "string", "enum": ["active", "paused", "completed"] },
+        "role": { "type": "string", "enum": ["learner", "manager"] },
+        "completedLessonsCount": { "type": "number" },
+        "totalEligibleLessons": { "type": "number" },
+        "overallCompletionPct": { "type": "number" },
+        "totalActiveDurationSec": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "lastActivityAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "LearningSession": {
+      "title": "LearningSession",
+      "description": "Tracks distinct login, platform, learn, practice, and challenge sessions with active vs elapsed duration.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "sessionType": { "type": "string", "enum": ["login", "platform", "learn", "practice", "challenge", "other"] },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "activeDurationSec": { "type": "number" },
+        "elapsedDurationSec": { "type": "number" },
+        "isRefreshRestored": { "type": "boolean" }
+      },
+      "required": ["uid", "sessionType", "startedAt"]
+    },
+    "LearningEvent": {
+      "title": "LearningEvent",
+      "description": "Append-only event stream for platform visits, module entry, and lesson visits.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "eventType": { "type": "string", "maxLength": 80 },
+        "module": { "type": "string", "enum": ["platform", "learn", "practice", "challenge", "other"] },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "lessonTitle": { "type": "string", "maxLength": 200 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "activeDurationSec": { "type": "number" }
+      },
+      "required": ["uid", "eventType", "module", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/admin_roles/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Protected Manager authorization registry."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Shared learner profiles."
+    },
+    "/learningSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LearningSession" },
+      "description": "Session records distinguishing logins from platform/module visits."
+    },
+    "/learningEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/LearningEvent" },
+      "description": "Append-only learning activity events."
+    }
+  }
+}

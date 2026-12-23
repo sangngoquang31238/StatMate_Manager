@@ -23,7 +23,6 @@ export function LearnersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters & sorting
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<EnrollmentStatus | 'all'>('all');
   const [classFilter, setClassFilter] = useState('all');
@@ -33,12 +32,10 @@ export function LearnersPage() {
   );
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
-  // Cursor pagination history
   const [pageIndex, setPageIndex] = useState(0);
   const [cursors, setCursors] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([null]);
   const [hasMore, setHasMore] = useState(false);
 
-  // Edit modal
   const [editingLearner, setEditingLearner] = useState<LearnerProfile | null>(null);
 
   const loadPage = async (
@@ -129,10 +126,10 @@ export function LearnersPage() {
       <div className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            DANH SÁCH NGƯỜI HỌC
+            Danh sách người học
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Dữ liệu đồng bộ tự động từ bộ sưu tập người dùng StatMate theo phân trang.
+            Dữ liệu đồng bộ tự động từ danh sách người dùng StatMate theo phân trang.
           </p>
         </div>
 
@@ -147,7 +144,6 @@ export function LearnersPage() {
         </button>
       </div>
 
-      {/* Filters Toolbar */}
       <div className="flex flex-col gap-3 border border-slate-200 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 max-w-md">
           <Search
@@ -158,7 +154,7 @@ export function LearnersPage() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo họ tên hoặc email (trong trang hiện tại)..."
+            placeholder="Tìm theo họ tên hoặc thư điện tử..."
             className="w-full border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
           />
         </div>
@@ -233,7 +229,6 @@ export function LearnersPage() {
         </div>
       )}
 
-      {/* High-density Table */}
       <div className="border border-slate-200 bg-white">
         {loading ? (
           <div className="divide-y divide-slate-100">
@@ -250,7 +245,7 @@ export function LearnersPage() {
           <div className="p-6">
             <EmptyState
               title="Không tìm thấy người học phù hợp"
-              description="Chưa có hồ sơ người học nào khớp với bộ lọc hiện tại trong bộ sưu tập users của StatMate."
+              description="Chưa có hồ sơ người học nào khớp với bộ lọc hiện tại trong hệ thống StatMate."
             />
           </div>
         ) : (
@@ -334,7 +329,6 @@ export function LearnersPage() {
           </div>
         )}
 
-        {/* Pagination footer */}
         <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
           <span>Trang {pageIndex + 1} · Tối đa {PAGE_SIZE} người học mỗi trang</span>
           <div className="flex items-center gap-2">

@@ -305,7 +305,7 @@ export async function fetchOverviewData(range: DateRangeFilter): Promise<Overvie
       JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, COLLECTIONS.users)),
     );
     newlyRegisteredInPeriod = 0;
-    warnings.push('Không thể đếm học viên mới đăng ký theo khoảng thời gian (thiếu trường createdAt hoặc index).');
+    warnings.push('Không thể đếm học viên mới đăng ký theo khoảng thời gian (thiếu ngày tạo hoặc chỉ mục truy vấn).');
   }
 
   let averageProgressPct: number | null = null;
@@ -349,7 +349,7 @@ export async function fetchOverviewData(range: DateRangeFilter): Promise<Overvie
       JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, COLLECTIONS.learningSessions)),
     );
     warnings.push(
-      `Chưa đọc được dữ liệu phiên học từ "${COLLECTIONS.learningSessions}" (có thể chưa có dữ liệu hoặc chưa triển khai index/rules).`,
+      'Chưa đọc được dữ liệu phiên học (có thể chưa có dữ liệu hoặc chưa triển khai chỉ mục/quy tắc bảo mật).',
     );
   }
 
@@ -373,7 +373,7 @@ export async function fetchOverviewData(range: DateRangeFilter): Promise<Overvie
       JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, COLLECTIONS.learningEvents)),
     );
     warnings.push(
-      `Chưa đọc được sự kiện học tập từ "${COLLECTIONS.learningEvents}" (có thể chưa có dữ liệu hoặc chưa triển khai index/rules).`,
+      'Chưa đọc được sự kiện học tập (có thể chưa có dữ liệu hoặc chưa triển khai chỉ mục/quy tắc bảo mật).',
     );
   }
 
@@ -396,7 +396,7 @@ export async function fetchOverviewData(range: DateRangeFilter): Promise<Overvie
       'Firestore Error: ',
       JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, COLLECTIONS.practiceAttempts)),
     );
-    warnings.push(`Chưa đọc được dữ liệu Practice từ "${COLLECTIONS.practiceAttempts}".`);
+    warnings.push('Chưa đọc được dữ liệu Luyện tập trong khoảng thời gian đã chọn.');
   }
 
   let challengeSessions: ChallengeSessionRecord[] = [];
@@ -418,7 +418,7 @@ export async function fetchOverviewData(range: DateRangeFilter): Promise<Overvie
       'Firestore Error: ',
       JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, COLLECTIONS.challengeSessions)),
     );
-    warnings.push(`Chưa đọc được dữ liệu Challenge từ "${COLLECTIONS.challengeSessions}".`);
+    warnings.push('Chưa đọc được dữ liệu Thử thách trong khoảng thời gian đã chọn.');
   }
 
   const meaningfulSessions = sessions.filter((s) => !s.isRefreshRestored);

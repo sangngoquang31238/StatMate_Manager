@@ -61,35 +61,35 @@ export function getSchemaAuditEntries(): SchemaAuditEntry[] {
 
   const descriptions: Record<keyof typeof COLLECTIONS, { purpose: string; access: string }> = {
     adminRoles: {
-      purpose: 'Danh bạ quyền quản trị bảo vệ (role = manager, enabled = true)',
-      access: 'Chỉ đọc tài liệu của chính UID đang đăng nhập',
+      purpose: 'Danh bạ quyền quản trị bảo vệ (vai trò quản lý đang kích hoạt)',
+      access: 'Chỉ đọc tài liệu của chính tài khoản đang đăng nhập',
     },
     users: {
-      purpose: 'Hồ sơ người học (tên, email, lớp, học kỳ, trạng thái ghi danh)',
-      access: 'Đọc toàn bộ; chỉ cập nhật className, semester, enrollmentStatus, updatedAt',
+      purpose: 'Hồ sơ người học (họ tên, thư điện tử, lớp, học kỳ, trạng thái ghi danh)',
+      access: 'Đọc toàn bộ; chỉ cập nhật lớp học, học kỳ, trạng thái ghi danh và thời gian sửa',
     },
     progress: {
       purpose: 'Tiến độ hoàn thành bài học và chương theo từng người học',
       access: 'Chỉ đọc',
     },
     learningSessions: {
-      purpose: 'Phiên đăng nhập và phiên học tập (activeDuration, elapsedDuration)',
+      purpose: 'Phiên đăng nhập và phiên học tập (thời lượng tích cực và tổng thời gian)',
       access: 'Chỉ đọc',
     },
     learningEvents: {
-      purpose: 'Sự kiện truy cập module Learn/Practice/Challenge và từng bài học',
+      purpose: 'Sự kiện truy cập Học tập, Luyện tập, Thử thách và từng bài học',
       access: 'Chỉ đọc',
     },
     practiceAttempts: {
-      purpose: 'Lịch sử làm bài Practice (Guided / Independent, điểm số, lỗi sai)',
+      purpose: 'Lịch sử làm bài Luyện tập (có hướng dẫn, độc lập, điểm số, nhóm lỗi)',
       access: 'Chỉ đọc',
     },
     challengeSessions: {
-      purpose: 'Hoạt động Challenge (Strategic Thinking, Observation Game, Mock Exam)',
+      purpose: 'Hoạt động Thử thách (Tư duy chiến lược, Trò chơi quan sát, Thi thử)',
       access: 'Chỉ đọc',
     },
     duelMatches: {
-      purpose: 'Trận đấu Duel Arena (thắng, thua, hòa, thời lượng)',
+      purpose: 'Trận đấu Đấu trường (thắng, thua, hòa, thời lượng)',
       access: 'Chỉ đọc',
     },
     badges: {

@@ -18,7 +18,7 @@ export function ManagerRouteGuard() {
           <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-teal-700" />
           <p className="mt-4 text-sm font-medium text-slate-900">
             {status === 'verifying_role'
-              ? 'Đang xác minh quyền Manager...'
+              ? 'Đang xác minh quyền quản lý...'
               : 'Đang kiểm tra phiên đăng nhập...'}
           </p>
           <p className="mt-1 text-xs text-slate-500">Không truy vấn dữ liệu trước khi xác thực.</p>
@@ -41,16 +41,16 @@ export function ManagerRouteGuard() {
               <h1 className="text-xl font-semibold text-slate-900">Từ chối truy cập</h1>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 {errorMessage ||
-                  'Tài khoản này không có quyền truy cập StatMate Manager. Chỉ tài khoản chủ sở hữu được cấp quyền trong admin_roles mới có thể xem dữ liệu quản lý.'}
+                  'Tài khoản này không có quyền truy cập StatMate Quản lý. Chỉ tài khoản chủ sở hữu được cấp quyền trong danh bạ bảo vệ mới có thể xem dữ liệu quản lý.'}
               </p>
               {user && (
                 <dl className="mt-5 space-y-1.5 border-t border-slate-200 pt-4 text-xs">
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-500">Email</dt>
+                    <dt className="text-slate-500">Thư điện tử</dt>
                     <dd className="font-mono text-slate-900">{user.email || '—'}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-500">Firebase UID</dt>
+                    <dt className="text-slate-500">Mã định danh người dùng</dt>
                     <dd className="select-all font-mono text-slate-900">{user.uid}</dd>
                   </div>
                 </dl>

@@ -62,16 +62,16 @@ export function OverviewPage() {
 
   const moduleBreakdownSeries = useMemo(() => {
     if (!data || data.events.length === 0) return [];
-    const counts = { Learn: 0, Practice: 0, Challenge: 0 };
+    const counts = { learn: 0, practice: 0, challenge: 0 };
     for (const e of data.events) {
-      if (e.module === 'learn') counts.Learn += 1;
-      else if (e.module === 'practice') counts.Practice += 1;
-      else if (e.module === 'challenge') counts.Challenge += 1;
+      if (e.module === 'learn') counts.learn += 1;
+      else if (e.module === 'practice') counts.practice += 1;
+      else if (e.module === 'challenge') counts.challenge += 1;
     }
     return [
-      { module: 'Learn', count: counts.Learn },
-      { module: 'Practice', count: counts.Practice },
-      { module: 'Challenge', count: counts.Challenge },
+      { module: 'Học tập', count: counts.learn },
+      { module: 'Luyện tập', count: counts.practice },
+      { module: 'Thử thách', count: counts.challenge },
     ];
   }, [data]);
 
@@ -80,7 +80,7 @@ export function OverviewPage() {
         {
           label: 'Tổng người học đã đăng ký',
           value: formatNumber(data.metrics.totalRegisteredLearners),
-          sub: 'Trên toàn bộ bộ sưu tập users',
+          sub: 'Trên toàn bộ danh sách người dùng',
         },
         {
           label: 'Người học hoạt động',
@@ -106,7 +106,7 @@ export function OverviewPage() {
         {
           label: 'Tổng thời gian học tích cực',
           value: formatDuration(data.metrics.totalActiveDurationSec),
-          sub: 'Chỉ tính thời gian active, không tính tab nền',
+          sub: 'Chỉ tính khi tương tác trực tiếp, không tính thẻ nền',
         },
         {
           label: 'Tiến độ học trung bình',
@@ -114,7 +114,7 @@ export function OverviewPage() {
             data.metrics.averageProgressPct === null
               ? 'Chưa có dữ liệu'
               : formatPercent(data.metrics.averageProgressPct, 1),
-          sub: 'Trung bình từ hồ sơ có ghi nhận tiến độ',
+          sub: 'Trung bình từ hồ sơ đã ghi nhận tiến độ',
         },
         {
           label: 'Tổng lượt hoàn thành bài học',
@@ -122,10 +122,10 @@ export function OverviewPage() {
             data.metrics.totalLessonCompletions === null
               ? 'Chưa có dữ liệu'
               : formatNumber(data.metrics.totalLessonCompletions),
-          sub: 'Cộng dồn từ completedLessonsCount',
+          sub: 'Tổng hợp từ số bài hoàn thành của học viên',
         },
         {
-          label: 'Lượt tham gia Practice',
+          label: 'Lượt tham gia Luyện tập',
           value:
             data.metrics.practiceParticipationCount === null
               ? 'Chưa có dữ liệu'
@@ -133,19 +133,18 @@ export function OverviewPage() {
           sub: 'Trong khoảng thời gian đã chọn',
         },
         {
-          label: 'Lượt tham gia Challenge',
+          label: 'Lượt tham gia Thử thách',
           value:
             data.metrics.challengeParticipationCount === null
               ? 'Chưa có dữ liệu'
               : formatNumber(data.metrics.challengeParticipationCount),
-          sub: 'Strategic, Observation, Mock Exam',
+          sub: 'Tư duy chiến lược, Quan sát, Thi thử',
         },
       ]
     : [];
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Tổng quan</h1>
@@ -186,7 +185,6 @@ export function OverviewPage() {
         </div>
       )}
 
-      {/* KPI Grid (9 platform metrics) */}
       {loading ? (
         <div className="grid grid-cols-1 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 9 }).map((_, idx) => (
@@ -211,14 +209,13 @@ export function OverviewPage() {
         </div>
       )}
 
-      {/* Charts */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <section className="border border-slate-200 bg-white p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-slate-900">Phiên học theo ngày</h2>
               <p className="text-xs text-slate-500">
-                Tổng hợp từ tài liệu learningSessions trong khoảng thời gian đã chọn
+                Tổng hợp từ các phiên học trong khoảng thời gian đã chọn
               </p>
             </div>
             {data?.metrics.sessionsSampledLimitReached && (
@@ -256,14 +253,14 @@ export function OverviewPage() {
           <div className="mb-4">
             <h2 className="text-base font-semibold text-slate-900">Truy cập theo phân hệ</h2>
             <p className="text-xs text-slate-500">
-              Số lượng sự kiện trong learningEvents theo Learn, Practice và Challenge
+              Số lượt tương tác ở Học tập, Luyện tập và Thử thách
             </p>
           </div>
 
           {moduleBreakdownSeries.length === 0 ? (
             <EmptyState
-              title="Chưa có sự kiện truy cập module"
-              description="Chưa phát hiện dữ liệu tương tác trong learningEvents cho khoảng thời gian này."
+              title="Chưa có sự kiện truy cập phân hệ"
+              description="Chưa phát hiện dữ liệu tương tác trong khoảng thời gian này."
             />
           ) : (
             <div className="h-64 w-full">
@@ -274,7 +271,7 @@ export function OverviewPage() {
                   <YAxis
                     type="category"
                     dataKey="module"
-                    width={72}
+                    width={84}
                     tick={{ fontSize: 12, fill: '#334155' }}
                   />
                   <Tooltip
@@ -284,7 +281,7 @@ export function OverviewPage() {
                       borderRadius: '0px',
                     }}
                   />
-                  <Bar dataKey="count" name="Số sự kiện" fill="#0f172a" radius={[0, 2, 2, 0]} />
+                  <Bar dataKey="count" name="Số lượt tương tác" fill="#0f172a" radius={[0, 2, 2, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -292,7 +289,6 @@ export function OverviewPage() {
         </section>
       </div>
 
-      {/* Quick navigation strip */}
       <div className="flex flex-wrap items-center justify-between gap-4 border border-slate-200 bg-white px-6 py-4">
         <div className="text-sm text-slate-700">
           Quản lý lớp học, học kỳ, trạng thái ghi danh và xem chi tiết từng người học.

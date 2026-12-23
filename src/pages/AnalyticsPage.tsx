@@ -44,11 +44,11 @@ export function AnalyticsPage() {
     if (!data) return null;
 
     const hourBuckets = Array.from({ length: 24 }, (_, hour) => ({
-      hour: `${String(hour).padStart(2, '0')}h`,
+      hour: `${String(hour).padStart(2, '0')}g`,
       sessions: 0,
     }));
     const weekdayBuckets = WEEKDAYS.map((day) => ({ day, minutes: 0 }));
-    const moduleMinutes = { Learn: 0, Practice: 0, Challenge: 0 };
+    const moduleMinutes = { learn: 0, practice: 0, challenge: 0 };
 
     for (const s of data.sessions) {
       if (s.isRefreshRestored || !s.startedAt) continue;
@@ -56,9 +56,9 @@ export function AnalyticsPage() {
       if (s.activeDurationSec !== null) {
         const mins = Math.round(s.activeDurationSec / 60);
         weekdayBuckets[s.startedAt.getDay()].minutes += mins;
-        if (s.sessionType === 'learn') moduleMinutes.Learn += mins;
-        else if (s.sessionType === 'practice') moduleMinutes.Practice += mins;
-        else if (s.sessionType === 'challenge') moduleMinutes.Challenge += mins;
+        if (s.sessionType === 'learn') moduleMinutes.learn += mins;
+        else if (s.sessionType === 'practice') moduleMinutes.practice += mins;
+        else if (s.sessionType === 'challenge') moduleMinutes.challenge += mins;
       }
     }
 
@@ -74,25 +74,25 @@ export function AnalyticsPage() {
         : null;
 
     const challengeCounts = {
-      'Strategic Thinking': data.challengeSessions.filter(
+      'Tư duy chiến lược': data.challengeSessions.filter(
         (c) => c.activityType === 'strategic_thinking',
       ).length,
-      'Observation Game': data.challengeSessions.filter(
+      'Trò chơi quan sát': data.challengeSessions.filter(
         (c) => c.activityType === 'observation_game',
       ).length,
-      'Mock Exam': data.challengeSessions.filter((c) => c.activityType === 'mock_exam').length,
+      'Thi thử': data.challengeSessions.filter((c) => c.activityType === 'mock_exam').length,
     };
 
     const activeDurationTotal =
-      (moduleMinutes.Learn + moduleMinutes.Practice + moduleMinutes.Challenge) * 60;
+      (moduleMinutes.learn + moduleMinutes.practice + moduleMinutes.challenge) * 60;
 
     return {
       hourBuckets,
       weekdayBuckets,
       moduleSeries: [
-        { module: 'Learn', minutes: moduleMinutes.Learn },
-        { module: 'Practice', minutes: moduleMinutes.Practice },
-        { module: 'Challenge', minutes: moduleMinutes.Challenge },
+        { module: 'Học tập', minutes: moduleMinutes.learn },
+        { module: 'Luyện tập', minutes: moduleMinutes.practice },
+        { module: 'Thử thách', minutes: moduleMinutes.challenge },
       ],
       challengeSeries: Object.entries(challengeCounts).map(([type, count]) => ({ type, count })),
       guidedAvg,
@@ -109,7 +109,7 @@ export function AnalyticsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Phân tích học tập</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Xu hướng sử dụng nền tảng, phân bổ thời lượng active và độ chính xác theo chế độ học.
+            Xu hướng sử dụng nền tảng, phân bổ thời lượng tích cực và độ chính xác theo chế độ học.
           </p>
         </div>
 
@@ -144,19 +144,19 @@ export function AnalyticsPage() {
         <>
           <div className="grid grid-cols-1 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-3">
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Tổng thời lượng active theo module</div>
+              <div className="text-xs text-slate-500">Tổng thời lượng tích cực theo phân hệ</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {formatDuration(analytics.activeDurationTotal)}
               </div>
             </div>
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Độ chính xác TB — Guided Practice</div>
+              <div className="text-xs text-slate-500">Độ chính xác TB — Luyện tập có hướng dẫn</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {formatPercent(analytics.guidedAvg, 1)}
               </div>
             </div>
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Độ chính xác TB — Independent Practice</div>
+              <div className="text-xs text-slate-500">Độ chính xác TB — Luyện tập độc lập</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {formatPercent(analytics.independentAvg, 1)}
               </div>
@@ -170,7 +170,7 @@ export function AnalyticsPage() {
                 <div className="mt-4">
                   <EmptyState
                     title="Chưa có dữ liệu phiên học"
-                    description="Chưa có bản ghi learningSessions trong khoảng thời gian đã chọn."
+                    description="Chưa có bản ghi phiên học trong khoảng thời gian đã chọn."
                   />
                 </div>
               ) : (
@@ -189,12 +189,12 @@ export function AnalyticsPage() {
             </section>
 
             <section className="border border-slate-200 bg-white p-6">
-              <h2 className="text-base font-semibold text-slate-900">Phút học active theo thứ</h2>
+              <h2 className="text-base font-semibold text-slate-900">Phút học tích cực theo thứ</h2>
               {!analytics.hasSessions ? (
                 <div className="mt-4">
                   <EmptyState
                     title="Chưa có dữ liệu thời lượng"
-                    description="Cần dữ liệu activeDurationSec trong learningSessions."
+                    description="Cần dữ liệu thời lượng tích cực từ các phiên học."
                   />
                 </div>
               ) : (
@@ -205,7 +205,7 @@ export function AnalyticsPage() {
                       <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748b' }} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
                       <Tooltip />
-                      <Bar dataKey="minutes" name="Phút active" fill="#0f172a" />
+                      <Bar dataKey="minutes" name="Phút tích cực" fill="#0f172a" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -213,12 +213,12 @@ export function AnalyticsPage() {
             </section>
 
             <section className="border border-slate-200 bg-white p-6">
-              <h2 className="text-base font-semibold text-slate-900">Thời gian active theo phân hệ</h2>
+              <h2 className="text-base font-semibold text-slate-900">Thời gian tích cực theo phân hệ</h2>
               {!analytics.activeDurationTotal ? (
                 <div className="mt-4">
                   <EmptyState
-                    title="Chưa có dữ liệu thời lượng theo module"
-                    description="Không ghi nhận thời gian học riêng cho Learn, Practice hoặc Challenge."
+                    title="Chưa có dữ liệu thời lượng theo phân hệ"
+                    description="Chưa ghi nhận thời gian học riêng cho Học tập, Luyện tập hoặc Thử thách."
                   />
                 </div>
               ) : (
@@ -229,7 +229,7 @@ export function AnalyticsPage() {
                       <XAxis dataKey="module" tick={{ fontSize: 12, fill: '#334155' }} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
                       <Tooltip />
-                      <Bar dataKey="minutes" name="Phút active" fill="#0f766e" />
+                      <Bar dataKey="minutes" name="Phút tích cực" fill="#0f766e" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -237,12 +237,12 @@ export function AnalyticsPage() {
             </section>
 
             <section className="border border-slate-200 bg-white p-6">
-              <h2 className="text-base font-semibold text-slate-900">Phân bổ hoạt động Challenge</h2>
+              <h2 className="text-base font-semibold text-slate-900">Phân bổ hoạt động Thử thách</h2>
               {!analytics.hasChallenges ? (
                 <div className="mt-4">
                   <EmptyState
-                    title="Chưa có dữ liệu Challenge"
-                    description="Chưa ghi nhận phiên hoạt động nào trong challengeSessions."
+                    title="Chưa có dữ liệu Thử thách"
+                    description="Chưa ghi nhận phiên hoạt động thử thách nào trong khoảng thời gian này."
                   />
                 </div>
               ) : (

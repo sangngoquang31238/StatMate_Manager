@@ -29,7 +29,7 @@ type ProfileTab = 'overview' | 'modules' | 'progress' | 'behavior' | 'performanc
 
 const TABS: Array<{ id: ProfileTab; label: string }> = [
   { id: 'overview', label: 'Thông tin & Nền tảng' },
-  { id: 'modules', label: 'Learn · Practice · Challenge' },
+  { id: 'modules', label: 'Học tập · Luyện tập · Thử thách' },
   { id: 'progress', label: 'Tiến độ học tập' },
   { id: 'behavior', label: 'Hành vi học tập' },
   { id: 'performance', label: 'Kết quả & Hiệu suất' },
@@ -51,7 +51,6 @@ function computeCurrentStreakDays(dates: Date[]): number {
       streak += 1;
       cursor.setDate(cursor.getDate() - 1);
     } else if (streak === 0) {
-      // Allow checking yesterday if no activity yet today
       cursor.setDate(cursor.getDate() - 1);
       const yKey = `${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`;
       if (dayKeys.has(yKey)) {
@@ -96,7 +95,6 @@ export function LearnerProfilePage() {
   const stats = useMemo(() => {
     if (!bundle) return null;
 
-    // B. Platform Usage (distinguishing login sessions vs visits, ignoring refresh-restored)
     const loginSessions = bundle.sessions.filter(
       (s) => s.sessionType === 'login' && !s.isRefreshRestored,
     );
@@ -108,12 +106,12 @@ export function LearnerProfilePage() {
       (sum, s) => sum + (s.activeDurationSec ?? 0),
       0,
     );
-    const lastPlatformSession = platformSessions
-      .map((s) => s.startedAt)
-      .filter((d): d is Date => d !== null)
-      .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+    const lastPlatformSession =
+      platformSessions
+        .map((s) => s.startedAt)
+        .filter((d): d is Date => d !== null)
+        .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
 
-    // C. Module Usage
     const learnEvents = bundle.events.filter((e) => e.module === 'learn');
     const practiceEvents = bundle.events.filter((e) => e.module === 'practice');
     const challengeEvents = bundle.events.filter((e) => e.module === 'challenge');
@@ -141,7 +139,6 @@ export function LearnerProfilePage() {
       .sort((a, b) => b.visits - a.visits)
       .slice(0, 6);
 
-    // D. Learning Progress
     const eligibleTotal =
       bundle.eligibleLessons.length > 0
         ? bundle.eligibleLessons.length
@@ -149,9 +146,7 @@ export function LearnerProfilePage() {
     const completedLessons = bundle.progress.filter((p) => p.status === 'completed');
     const inProgressLessons = bundle.progress.filter((p) => p.status === 'in_progress');
     const notAccessedCount =
-      eligibleTotal !== null
-        ? Math.max(eligibleTotal - bundle.progress.length, 0)
-        : null;
+      eligibleTotal !== null ? Math.max(eligibleTotal - bundle.progress.length, 0) : null;
     const computedCompletionPct =
       eligibleTotal && eligibleTotal > 0
         ? (completedLessons.length / eligibleTotal) * 100
@@ -178,7 +173,7 @@ export function LearnerProfilePage() {
         chapterTitle: p.chapterTitle,
         completed: 0,
         inProgress: 0,
-        total: bundle.eligibleLessons.length > 0 ? 0 : 0,
+        total: 0,
       };
       if (bundle.eligibleLessons.length === 0) entry.total += 1;
       if (p.status === 'completed') entry.completed += 1;
@@ -186,7 +181,6 @@ export function LearnerProfilePage() {
       chapterMap.set(p.chapterId, entry);
     }
 
-    // E. Behavior charts
     const activityDates = [
       ...bundle.sessions.filter((s) => !s.isRefreshRestored).map((s) => s.startedAt),
       ...bundle.events.map((e) => e.timestamp),
@@ -194,7 +188,7 @@ export function LearnerProfilePage() {
 
     const byDay = new Map<string, number>();
     const byHour = Array.from({ length: 24 }, (_, hour) => ({
-      hour: `${String(hour).padStart(2, '0')}h`,
+      hour: `${String(hour).padStart(2, '0')}g`,
       count: 0,
     }));
     const byWeekday = WEEKDAYS.map((day) => ({ day, minutes: 0 }));
@@ -214,11 +208,8 @@ export function LearnerProfilePage() {
     }
 
     const avgSessionSec =
-      platformSessions.length > 0
-        ? totalPlatformActiveSec / platformSessions.length
-        : null;
+      platformSessions.length > 0 ? totalPlatformActiveSec / platformSessions.length : null;
 
-    // F. Performance
     const guidedAttempts = bundle.practiceAttempts.filter((a) => a.mode === 'guided');
     const independentAttempts = bundle.practiceAttempts.filter((a) => a.mode === 'independent');
     const calcAvgAcc = (items: typeof bundle.practiceAttempts) => {
@@ -253,6 +244,20 @@ export function LearnerProfilePage() {
     const duelLosses = bundle.duelMatches.filter((m) => m.result === 'loss').length;
     const duelDraws = bundle.duelMatches.filter((m) => m.result === 'draw').length;
 
+    const practiceModesLabels = Array.from(
+      new Set(
+        bundle.practiceAttempts
+          .map((a) =>
+            a.mode === 'guided'
+              ? 'Có hướng dẫn'
+              : a.mode === 'independent'
+                ? 'Độc lập'
+                : null,
+          )
+          .filter((label): label is 'Có hướng dẫn' | 'Độc lập' => label !== null),
+      ),
+    );
+
     return {
       loginSessionsCount: loginSessions.length,
       platformSessionsCount: platformSessions.length,
@@ -279,14 +284,7 @@ export function LearnerProfilePage() {
       weekdayDuration: byWeekday,
       avgSessionSec,
       streakDays: computeCurrentStreakDays(activityDates),
-      activeByModule: [
-        { module: 'Learn', minutes: Math.round(learnActiveSec / 60) },
-        { module: 'Practice', minutes: Math.round(practiceActiveSec / 60) },
-        { module: 'Challenge', minutes: Math.round(challengeActiveSec / 60) },
-      ],
-      practiceModesUsed: Array.from(
-        new Set(bundle.practiceAttempts.map((a) => a.mode).filter((m) => m !== 'unknown')),
-      ),
+      practiceModesLabels,
       guidedCount: guidedAttempts.length,
       independentCount: independentAttempts.length,
       guidedAvgAccuracy: calcAvgAcc(guidedAttempts),
@@ -397,7 +395,7 @@ export function LearnerProfilePage() {
 
       {bundle.errors.length > 0 && (
         <div className="border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-          <div className="font-semibold">Một số bộ sưu tập chưa thể đọc</div>
+          <div className="font-semibold">Một số dữ liệu chưa thể đọc</div>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {bundle.errors.map((err, i) => (
               <li key={i}>{err}</li>
@@ -406,16 +404,14 @@ export function LearnerProfilePage() {
         </div>
       )}
 
-      {/* Privacy Notice */}
       <div className="flex items-center gap-2 border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
         <Shield className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
         <span>
-          Sổ tay cá nhân (<code className="font-mono">notes</code>) và nội dung lưu riêng tư của
-          người học được bảo vệ và không bao giờ hiển thị trong StatMate Manager.
+          Sổ tay cá nhân và nội dung lưu riêng tư của người học được bảo vệ tuyệt đối và không bao
+          giờ hiển thị trong StatMate Quản lý.
         </span>
       </div>
 
-      {/* Section Tabs */}
       <div className="overflow-x-auto border-b border-slate-200">
         <nav className="flex gap-6" aria-label="Các mục hồ sơ người học">
           {TABS.map((tab) => (
@@ -435,7 +431,6 @@ export function LearnerProfilePage() {
         </nav>
       </div>
 
-      {/* Tab A: Overview & Platform Usage */}
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section className="border border-slate-200 bg-white p-6">
@@ -443,8 +438,8 @@ export function LearnerProfilePage() {
             <dl className="mt-4 divide-y divide-slate-100 text-sm">
               {[
                 ['Họ và tên', profile.fullName],
-                ['Email', profile.email || 'Chưa ghi nhận'],
-                ['Firebase UID', profile.uid],
+                ['Thư điện tử', profile.email || 'Chưa ghi nhận'],
+                ['Mã định danh người dùng', profile.uid],
                 ['Lớp học', profile.className || 'Chưa gán'],
                 ['Học kỳ', profile.semester || 'Chưa gán'],
                 ['Trạng thái ghi danh', getEnrollmentStatusLabel(profile.enrollmentStatus)],
@@ -475,15 +470,12 @@ export function LearnerProfilePage() {
                     : 'Chưa ghi nhận',
                 ],
                 [
-                  'Lượt truy cập nền tảng (events)',
+                  'Lượt truy cập nền tảng',
                   bundle.availability.events
                     ? formatNumber(stats.platformVisits)
                     : 'Chưa ghi nhận',
                 ],
-                [
-                  'Phiên nền tảng gần nhất',
-                  formatDate(stats.lastPlatformSession, true),
-                ],
+                ['Phiên nền tảng gần nhất', formatDate(stats.lastPlatformSession, true)],
                 [
                   'Số phiên hoạt động hợp lệ',
                   bundle.availability.sessions
@@ -523,14 +515,13 @@ export function LearnerProfilePage() {
         </div>
       )}
 
-      {/* Tab C: Module Usage */}
       {activeTab === 'modules' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <section className="border border-slate-200 bg-white p-6">
-            <h2 className="text-base font-semibold text-slate-900">Learn</h2>
+            <h2 className="text-base font-semibold text-slate-900">Học tập</h2>
             <dl className="mt-4 divide-y divide-slate-100 text-sm">
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Lượt vào Learn</dt>
+                <dt className="text-slate-500">Lượt vào mục Học tập</dt>
                 <dd className="font-mono text-xs tabular-nums">{formatNumber(stats.learnEventsCount)}</dd>
               </div>
               <div className="flex justify-between py-2">
@@ -556,24 +547,24 @@ export function LearnerProfilePage() {
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Thời gian active</dt>
+                <dt className="text-slate-500">Thời gian tích cực</dt>
                 <dd className="font-mono text-xs tabular-nums">{formatDuration(stats.learnActiveSec)}</dd>
               </div>
             </dl>
           </section>
 
           <section className="border border-slate-200 bg-white p-6">
-            <h2 className="text-base font-semibold text-slate-900">Practice</h2>
+            <h2 className="text-base font-semibold text-slate-900">Luyện tập</h2>
             <dl className="mt-4 divide-y divide-slate-100 text-sm">
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Lượt vào Practice</dt>
+                <dt className="text-slate-500">Lượt vào mục Luyện tập</dt>
                 <dd className="font-mono text-xs tabular-nums">{formatNumber(stats.practiceEventsCount)}</dd>
               </div>
               <div className="flex justify-between py-2">
                 <dt className="text-slate-500">Chế độ đã dùng</dt>
                 <dd className="text-right text-xs text-slate-800">
-                  {stats.practiceModesUsed.length > 0
-                    ? stats.practiceModesUsed.join(' · ')
+                  {stats.practiceModesLabels.length > 0
+                    ? stats.practiceModesLabels.join(' · ')
                     : 'Chưa ghi nhận'}
                 </dd>
               </div>
@@ -598,45 +589,45 @@ export function LearnerProfilePage() {
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Thời gian active</dt>
+                <dt className="text-slate-500">Thời gian tích cực</dt>
                 <dd className="font-mono text-xs tabular-nums">{formatDuration(stats.practiceActiveSec)}</dd>
               </div>
             </dl>
           </section>
 
           <section className="border border-slate-200 bg-white p-6">
-            <h2 className="text-base font-semibold text-slate-900">Challenge</h2>
+            <h2 className="text-base font-semibold text-slate-900">Thử thách</h2>
             <dl className="mt-4 divide-y divide-slate-100 text-sm">
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Lượt vào Challenge</dt>
+                <dt className="text-slate-500">Lượt vào mục Thử thách</dt>
                 <dd className="font-mono text-xs tabular-nums">{formatNumber(stats.challengeEventsCount)}</dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Strategic Thinking</dt>
+                <dt className="text-slate-500">Tư duy chiến lược</dt>
                 <dd className="font-mono text-xs tabular-nums">
                   {formatNumber(stats.strategicSessions.length)}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Observation Game</dt>
+                <dt className="text-slate-500">Trò chơi quan sát</dt>
                 <dd className="font-mono text-xs tabular-nums">
                   {formatNumber(stats.observationSessions.length)}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Mock Exam</dt>
+                <dt className="text-slate-500">Thi thử</dt>
                 <dd className="font-mono text-xs tabular-nums">
                   {formatNumber(stats.mockExamSessions.length)}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Duel Arena (T/B/H)</dt>
+                <dt className="text-slate-500">Đấu trường (Thắng/Thua/Hòa)</dt>
                 <dd className="font-mono text-xs tabular-nums">
                   {stats.duelWins} / {stats.duelLosses} / {stats.duelDraws}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Thời gian active</dt>
+                <dt className="text-slate-500">Thời gian tích cực</dt>
                 <dd className="font-mono text-xs tabular-nums">{formatDuration(stats.challengeActiveSec)}</dd>
               </div>
             </dl>
@@ -644,7 +635,6 @@ export function LearnerProfilePage() {
         </div>
       )}
 
-      {/* Tab D: Learning Progress */}
       {activeTab === 'progress' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-4">
@@ -678,7 +668,7 @@ export function LearnerProfilePage() {
               <div className="mt-4">
                 <EmptyState
                   title="Chưa có dữ liệu tiến độ bài học"
-                  description="Chưa ghi nhận bản ghi nào trong bộ sưu tập progress cho người học này."
+                  description="Chưa ghi nhận bản ghi tiến độ nào cho người học này."
                 />
               </div>
             ) : (
@@ -708,7 +698,6 @@ export function LearnerProfilePage() {
         </div>
       )}
 
-      {/* Tab E: Learning Behavior */}
       {activeTab === 'behavior' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-3">
@@ -719,7 +708,7 @@ export function LearnerProfilePage() {
               </div>
             </div>
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Chuỗi ngày học hiện tại (streak)</div>
+              <div className="text-xs text-slate-500">Chuỗi ngày học hiện tại</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {stats.streakDays} ngày
               </div>
@@ -749,7 +738,7 @@ export function LearnerProfilePage() {
             </section>
 
             <section className="border border-slate-200 bg-white p-6">
-              <h2 className="text-base font-semibold text-slate-900">Thời gian active theo thứ</h2>
+              <h2 className="text-base font-semibold text-slate-900">Thời gian tích cực theo thứ</h2>
               <div className="mt-4 h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.weekdayDuration}>
@@ -757,7 +746,7 @@ export function LearnerProfilePage() {
                     <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748b' }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
                     <Tooltip />
-                    <Bar dataKey="minutes" name="Phút active" fill="#0f172a" />
+                    <Bar dataKey="minutes" name="Phút tích cực" fill="#0f172a" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -784,33 +773,32 @@ export function LearnerProfilePage() {
         </div>
       )}
 
-      {/* Tab F: Performance */}
       {activeTab === 'performance' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-4">
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Guided Practice (độ chính xác TB)</div>
+              <div className="text-xs text-slate-500">Luyện tập có hướng dẫn (chính xác TB)</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {formatPercent(stats.guidedAvgAccuracy, 1)}
               </div>
               <div className="mt-1 text-xs text-slate-500">{stats.guidedCount} lần làm</div>
             </div>
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Independent Practice (độ chính xác TB)</div>
+              <div className="text-xs text-slate-500">Luyện tập độc lập (chính xác TB)</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {formatPercent(stats.independentAvgAccuracy, 1)}
               </div>
               <div className="mt-1 text-xs text-slate-500">{stats.independentCount} lần làm</div>
             </div>
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Observation Game (độ chính xác TB)</div>
+              <div className="text-xs text-slate-500">Trò chơi quan sát (chính xác TB)</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {formatPercent(stats.observationAccuracy, 1)}
               </div>
               <div className="mt-1 text-xs text-slate-500">{stats.observationSessions.length} phiên</div>
             </div>
             <div className="bg-white p-5">
-              <div className="text-xs text-slate-500">Duel Arena (Thắng / Thua / Hòa)</div>
+              <div className="text-xs text-slate-500">Đấu trường (Thắng / Thua / Hòa)</div>
               <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums">
                 {stats.duelWins} / {stats.duelLosses} / {stats.duelDraws}
               </div>
@@ -820,13 +808,13 @@ export function LearnerProfilePage() {
 
           <section className="border border-slate-200 bg-white">
             <div className="border-b border-slate-200 px-6 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Lịch sử làm bài Practice</h2>
+              <h2 className="text-base font-semibold text-slate-900">Lịch sử làm bài Luyện tập</h2>
             </div>
             {bundle.practiceAttempts.length === 0 ? (
               <div className="p-6">
                 <EmptyState
-                  title="Chưa có bài làm Practice"
-                  description="Chưa ghi nhận lượt làm bài nào trong bộ sưu tập practiceAttempts."
+                  title="Chưa có bài làm Luyện tập"
+                  description="Chưa ghi nhận lượt làm bài nào cho người học này."
                 />
               </div>
             ) : (
@@ -848,9 +836,9 @@ export function LearnerProfilePage() {
                         <td className="px-4 py-2.5 font-medium text-slate-900">{a.exerciseTitle}</td>
                         <td className="px-4 py-2.5 text-xs text-slate-600">
                           {a.mode === 'guided'
-                            ? 'Guided'
+                            ? 'Có hướng dẫn'
                             : a.mode === 'independent'
-                              ? 'Independent'
+                              ? 'Độc lập'
                               : 'Chưa xác định'}
                         </td>
                         <td className="px-4 py-2.5 text-xs text-slate-700">

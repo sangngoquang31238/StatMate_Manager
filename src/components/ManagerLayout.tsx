@@ -51,7 +51,6 @@ export function ManagerLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Mobile overlay */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
@@ -60,7 +59,6 @@ export function ManagerLayout() {
         />
       )}
 
-      {/* Left Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -69,15 +67,15 @@ export function ManagerLayout() {
         <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5">
           <div className="min-w-0">
             <div className="truncate font-display text-lg font-bold tracking-tight text-slate-900">
-              StatMate Manager
+              StatMate Quản lý
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">Learning Management &amp; Analytics</p>
+            <p className="mt-0.5 text-xs text-slate-500">Quản lý học tập &amp; Phân tích</p>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             className="ml-2 p-1 text-slate-500 hover:text-slate-900 lg:hidden"
-            aria-label="Đóng menu"
+            aria-label="Đóng trình đơn"
           >
             <X className="h-5 w-5" />
           </button>
@@ -155,7 +153,6 @@ export function ManagerLayout() {
         </div>
       </aside>
 
-      {/* Main content area */}
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -163,13 +160,13 @@ export function ManagerLayout() {
               type="button"
               onClick={() => setSidebarOpen(true)}
               className="p-1.5 text-slate-600 hover:text-slate-900 lg:hidden"
-              aria-label="Mở menu"
+              aria-label="Mở trình đơn"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
+            <nav aria-label="Đường dẫn trang" className="flex min-w-0 items-center gap-2 text-sm">
               <span className="hidden whitespace-nowrap text-slate-400 sm:inline">
-                StatMate Manager
+                StatMate Quản lý
               </span>
               <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
                 /
@@ -186,7 +183,7 @@ export function ManagerLayout() {
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-3 text-xs text-slate-500">
-            <span className="hidden whitespace-nowrap sm:inline">Vai trò: Manager</span>
+            <span className="hidden whitespace-nowrap sm:inline">Vai trò: Quản lý</span>
           </div>
         </header>
 

@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAdminRole(record);
         setStatus('unauthorized');
         setErrorMessage(
-          'Tài khoản này chưa được cấp quyền Manager hợp lệ hoặc đang bị vô hiệu hóa trong bộ sưu tập bảo vệ admin_roles.',
+          'Tài khoản này chưa được cấp quyền quản lý hợp lệ hoặc đang bị vô hiệu hóa trong danh bạ quyền bảo vệ.',
         );
       }
     } catch (err) {

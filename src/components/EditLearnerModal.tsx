@@ -72,10 +72,9 @@ export function EditLearnerModal({ learner, onClose, onSave }: EditLearnerModalP
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 px-6 py-5">
           <p className="text-xs leading-relaxed text-slate-500">
-            Manager chỉ được phép cập nhật 3 trường hành chính (<code className="font-mono">className</code>,{' '}
-            <code className="font-mono">semester</code>,{' '}
-            <code className="font-mono">enrollmentStatus</code>). Điểm số, lịch sử học tập và thông
-            tin xác thực không thể bị chỉnh sửa.
+            Quản lý chỉ được phép cập nhật 3 trường hành chính: <strong>Lớp học</strong>,{' '}
+            <strong>Học kỳ</strong> và <strong>Trạng thái ghi danh</strong>. Điểm số, lịch sử học
+            tập và thông tin xác thực không thể bị chỉnh sửa.
           </p>
 
           <div>
@@ -103,7 +102,7 @@ export function EditLearnerModal({ learner, onClose, onSave }: EditLearnerModalP
               maxLength={40}
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
-              placeholder="Ví dụ: HK1 2026-2027"
+              placeholder="Ví dụ: Học kỳ 1 năm 2026-2027"
               className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
             />
           </div>
@@ -118,9 +117,9 @@ export function EditLearnerModal({ learner, onClose, onSave }: EditLearnerModalP
               onChange={(e) => setEnrollmentStatus(e.target.value as EnrollmentStatus)}
               className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
             >
-              <option value="active">Đang học (Active)</option>
-              <option value="paused">Tạm dừng (Paused)</option>
-              <option value="completed">Hoàn thành (Completed)</option>
+              <option value="active">Đang học</option>
+              <option value="paused">Tạm dừng</option>
+              <option value="completed">Hoàn thành</option>
             </select>
           </div>
 

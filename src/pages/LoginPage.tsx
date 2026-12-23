@@ -14,13 +14,13 @@ function mapAuthError(err: unknown): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Email hoặc mật khẩu không chính xác.';
+      return 'Thư điện tử hoặc mật khẩu không chính xác.';
     case 'auth/too-many-requests':
       return 'Quá nhiều lần đăng nhập thất bại. Vui lòng thử lại sau.';
     case 'auth/popup-closed-by-user':
       return 'Cửa sổ đăng nhập Google đã bị đóng trước khi hoàn tất.';
     case 'auth/unauthorized-domain':
-      return 'Tên miền này chưa được thêm vào Authorized Domains trong Firebase Authentication.';
+      return 'Tên miền này chưa được thêm vào danh sách tên miền được phép xác thực.';
     default:
       return err instanceof Error ? err.message : 'Đăng nhập không thành công.';
   }
@@ -86,11 +86,10 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      {/* Left editorial panel */}
       <div className="hidden w-[44%] flex-col justify-between bg-slate-900 p-12 text-white lg:flex">
         <div>
-          <div className="font-display text-xl font-bold tracking-tight">StatMate Manager</div>
-          <p className="mt-1 text-sm text-slate-400">Learning Management &amp; Analytics</p>
+          <div className="font-display text-xl font-bold tracking-tight">StatMate Quản lý</div>
+          <p className="mt-1 text-sm text-slate-400">Quản lý học tập &amp; Phân tích</p>
         </div>
 
         <div className="max-w-md">
@@ -98,27 +97,24 @@ export function LoginPage() {
             Theo dõi người học và hiệu suất trên toàn nền tảng StatMate.
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-slate-300">
-            Sử dụng chung dự án Firebase, Authentication và cơ sở dữ liệu Firestore của StatMate.
-            Chỉ tài khoản chủ sở hữu được cấp quyền trong danh bạ bảo vệ{' '}
-            <code className="font-mono text-xs text-teal-300">admin_roles</code> mới được phép truy
-            cập.
+            Sử dụng chung dự án, hệ thống xác thực và cơ sở dữ liệu hiện hữu của StatMate. Chỉ tài
+            khoản chủ sở hữu được cấp quyền trong danh bạ bảo vệ mới được phép truy cập.
           </p>
         </div>
 
         <div className="border-t border-slate-800 pt-6 text-xs text-slate-400">
-          Không hỗ trợ đăng ký tài khoản Manager công khai. Mọi tài khoản mới trên StatMate mặc định
-          giữ vai trò <code className="font-mono text-slate-200">learner</code>.
+          Không hỗ trợ đăng ký tài khoản quản lý công khai. Mọi tài khoản đăng ký mới trên StatMate
+          đều giữ vai trò người học theo mặc định.
         </div>
       </div>
 
-      {/* Right login form */}
       <div className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-md border border-slate-200 bg-white p-8">
           <div className="mb-6 lg:hidden">
             <div className="font-display text-xl font-bold tracking-tight text-slate-900">
-              StatMate Manager
+              StatMate Quản lý
             </div>
-            <p className="mt-0.5 text-xs text-slate-500">Learning Management &amp; Analytics</p>
+            <p className="mt-0.5 text-xs text-slate-500">Quản lý học tập &amp; Phân tích</p>
           </div>
 
           <div className="flex items-center gap-2 text-slate-900">
@@ -129,8 +125,8 @@ export function LoginPage() {
           </div>
           <p className="mt-1.5 text-sm text-slate-600">
             {mode === 'login'
-              ? 'Đăng nhập bằng tài khoản StatMate đã được chủ sở hữu cấp quyền Manager.'
-              : 'Nhập email tài khoản để nhận liên kết đặt lại mật khẩu từ Firebase Authentication.'}
+              ? 'Đăng nhập bằng tài khoản StatMate đã được chủ sở hữu cấp quyền quản lý.'
+              : 'Nhập thư điện tử tài khoản để nhận liên kết đặt lại mật khẩu.'}
           </p>
 
           {displayError && (
@@ -143,14 +139,14 @@ export function LoginPage() {
           {resetSent && (
             <div className="mt-5 flex items-start gap-2.5 border border-teal-200 bg-teal-50 px-3.5 py-2.5 text-xs leading-relaxed text-teal-800">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Đã gửi email khôi phục mật khẩu. Vui lòng kiểm tra hộp thư của bạn.</span>
+              <span>Đã gửi thư khôi phục mật khẩu. Vui lòng kiểm tra hộp thư của bạn.</span>
             </div>
           )}
 
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
             <div>
               <label htmlFor="login-email" className="block text-xs font-medium text-slate-700">
-                Email
+                Thư điện tử
               </label>
               <input
                 id="login-email"
@@ -159,7 +155,7 @@ export function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="owner@statmate.vn"
+                placeholder="chu-so-huu@statmate.vn"
                 className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
               />
             </div>
